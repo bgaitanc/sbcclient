@@ -87,29 +87,49 @@ Al ejecutar `pnpm lint` sobre el estado base del repositorio se reportan **68 er
   - `eslint-plugin-import`, `eslint-plugin-n` y `eslint-plugin-promise`: declarados en `devDependencies` sin importarse en `eslint.config.js` (son dependencias internas de `eslint-config-love`; además `eslint-plugin-import` es incompatible con ESLint 10).
 - **Acción sugerida**: Retirar `react-router-dom` (migrando el import en `app/root.tsx` a `react-router`), `@vitejs/plugin-react`, `isbot` y los plugins redundantes de ESLint durante la migración documentada en `docs/MIGRATION.md`.
 
+### 10. Script `build` en `package.json` omite generación de `build/client/index.html`
+
+- **Ubicación**: `package.json` (línea 9: `"build": "tsc -b && vite build"`).
+- **Detalle**: Al ejecutar `pnpm build`, `vite build` compila los assets en `build/client/assets/`, pero no ejecuta el paso de generación del shell SPA (`build/client/index.html`) de React Router 7 (`ssr: false`). Como consecuencia, `pnpm preview` devuelve `404 Not Found` y el artefacto queda incompleto para despliegue estático salvo que se ejecute `pnpm exec react-router build`.
+- **Acción sugerida**: Cambiar el script `build` a `"tsc -b && react-router build"` (y actualizar `AGENTS.md` / `docs/MANUAL_INSTALACION.md` en la misma intervención).
+
+### 11. Inconsistencias menores de UX y validación en formularios/filtros
+
+- **Ubicación**:
+  - `app/routes/Accounts.tsx` (líneas 76–82) y `app/modules/accounts/components/AccountForm.tsx` (línea 122).
+  - `app/routes/Logs.tsx` (líneas 69–92).
+  - `app/modules/users/components/UserForm.tsx` (líneas 51–65 y 106–128) y `app/modules/users/components/ChangePasswordForm.tsx` (líneas 36–49).
+  - `app/modules/login/LoginModule.tsx` (líneas 24–116).
+- **Detalle**:
+  - En `Accounts.tsx`, `handleCancel` no restablece Formik ni limpia la selección al editar una cuenta existente (pulsar **Cancelar** en modo edición no descarta los cambios).
+  - En `Logs.tsx`, modificar los filtros `Acción` o `Estado` no reinicia `page` a `0`, lo que puede mostrar resultados vacíos si el usuario estaba en la página 2 o superior.
+  - En `UserForm.tsx`, el `FormControl` de `Roles` no muestra `error` ni `<FormHelperText>` (si se desmarcan todos los roles, Yup bloquea el envío sin mensaje visible), y ni `UserForm.tsx` ni `ChangePasswordForm.tsx` conectan `onBlur={formik.handleBlur}`.
+  - En `LoginModule.tsx`, el formulario usa `<Box>` en lugar de `<Box component="form" onSubmit={...}>`, por lo que pulsar `Enter` no envía las credenciales.
+- **Acción sugerida**: Llamar `formik.resetForm()`/limpiar selección al cancelar edición de cuentas, ejecutar `setPage(0)` al filtrar logs, renderizar `<FormHelperText>` + `onBlur` en los formularios de usuarios y envolver el login en un `<form>` semántico.
+
 ---
 
 ## Prioridad Baja — Higiene y Metadatos
 
-### 10. Atributo de idioma HTML en `app/root.tsx`
+### 12. Atributo de idioma HTML en `app/root.tsx`
 
 - **Ubicación**: `app/root.tsx` (línea 19).
 - **Detalle**: Declara `<html lang="en">` aunque la interfaz completa está en español.
 - **Acción sugerida**: Cambiar a `<html lang="es">`.
 
-### 11. `README.md` de plantilla genérica de Vite
+### 13. `README.md` de plantilla genérica de Vite
 
 - **Ubicación**: `README.md`.
 - **Detalle**: Conserva el texto predeterminado del template React + TypeScript + Vite.
 - **Acción sugerida**: Reemplazarlo con la documentación real de instalación, configuración de `.env.local` y uso de `sbcclient`.
 
-### 12. Fin de línea CRLF en `ConfirmDialog.tsx`
+### 14. Fin de línea CRLF en `ConfirmDialog.tsx`
 
 - **Ubicación**: `app/components/shared/ConfirmDialog.tsx`.
 - **Detalle**: El archivo utiliza `CRLF` mientras `.prettierrc` y `.editorconfig` establecen `LF`.
 - **Acción sugerida**: Normalizar a `LF` ejecutando `pnpm format` en un cambio dedicado de higiene.
 
-### 13. Carpeta `build` omitida en `ignores` de `eslint.config.js`
+### 15. Carpeta `build` omitida en `ignores` de `eslint.config.js`
 
 - **Ubicación**: `eslint.config.js` (línea 11).
 - **Detalle**: Declara `ignores: ['dist', '.react-router']`, pero el build de React Router genera los artefactos de salida en `build/`.
